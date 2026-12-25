@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     CORS_ORIGINS: Annotated[list[str], NoDecode] = [
         "http://localhost:4200",
         "http://127.0.0.1:4200",
+        "https://ais-dev-trfyunfhbdstqujzaimczn-182264899080.europe-west2.run.app",
+        "https://ais-pre-trfyunfhbdstqujzaimczn-182264899080.europe-west2.run.app",
     ]
     LOG_LEVEL: str = "INFO"
 

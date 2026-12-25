@@ -3,6 +3,11 @@ from fastapi.testclient import TestClient
 from app.core.config import Settings
 from app.main import create_app
 
+PREVIEW_ORIGINS = [
+    "https://ais-dev-trfyunfhbdstqujzaimczn-182264899080.europe-west2.run.app",
+    "https://ais-pre-trfyunfhbdstqujzaimczn-182264899080.europe-west2.run.app",
+]
+
 
 def test_health_endpoint_returns_ok(client: TestClient) -> None:
     response = client.get("/health")
@@ -51,6 +56,47 @@ def test_settings_parses_comma_separated_cors() -> None:
 
 def test_settings_parses_wildcard_cors() -> None:
     assert Settings.parse_cors_origins("*") == ["*"]
+
+
+def test_default_cors_origins_include_exact_preview_urls() -> None:
+    settings = Settings(_env_file=None)
+    assert PREVIEW_ORIGINS[0] in settings.CORS_ORIGINS
+    assert PREVIEW_ORIGINS[1] in settings.CORS_ORIGINS
+    assert all(not origin.endswith("/") for origin in PREVIEW_ORIGINS)
+
+
+def test_preview_origins_pass_preflight_and_unlisted_origin_is_rejected(monkeypatch) -> None:
+    monkeypatch.setattr(
+        "app.main.get_settings",
+        lambda: Settings(CORS_ORIGINS=PREVIEW_ORIGINS),
+    )
+    app = create_app()
+    with TestClient(app) as cors_client:
+        accepted = [
+            cors_client.options(
+                "/api/v1/auth/me",
+                headers={
+                    "Origin": origin,
+                    "Access-Control-Request-Method": "GET",
+                    "Access-Control-Request-Headers": "authorization",
+                },
+            )
+            for origin in PREVIEW_ORIGINS
+        ]
+        rejected = cors_client.options(
+            "/api/v1/auth/me",
+            headers={
+                "Origin": "https://unlisted-preview.example",
+                "Access-Control-Request-Method": "GET",
+                "Access-Control-Request-Headers": "authorization",
+            },
+        )
+
+    for response, origin in zip(accepted, PREVIEW_ORIGINS, strict=True):
+        assert response.status_code == 200
+        assert response.headers["access-control-allow-origin"] == origin
+    assert rejected.status_code == 400
+    assert "access-control-allow-origin" not in rejected.headers
 
 
 def test_wildcard_cors_preflight_allows_any_origin_without_credentials(monkeypatch) -> None:
