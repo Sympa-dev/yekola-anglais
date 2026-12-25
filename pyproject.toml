@@ -5,7 +5,7 @@ description = "Backend API modulaire pour Ye Kola-Anglais (FastAPI, Supabase, Cl
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "fastapi>=0.115.0,<1.0.0",
+    "fastapi[standard]>=0.115.0,<1.0.0",
     "uvicorn[standard]>=0.32.0,<1.0.0",
     "pydantic>=2.10.0,<3.0.0",
     "pydantic-settings>=2.6.0,<3.0.0",
