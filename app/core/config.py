@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     # --- Application ---
     APP_NAME: str = "Ye Kola-Anglais API"
     APP_VERSION: str = "0.1.0"
-    APP_ENV: str = "development"
+    APP_ENV: str = "production"
     APP_DEBUG: bool = False
     API_V1_PREFIX: str = "/api/v1"
     SECRET_KEY: str = "CHANGE_ME_GENERATE_WITH_OPENSSL_RAND_HEX_32"
