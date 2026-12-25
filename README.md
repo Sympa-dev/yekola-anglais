@@ -16,7 +16,8 @@ Backend modulaire professionnel développé avec **Python 3.13**, **FastAPI**, *
   - Observabilité : logs JSON structurés, `X-Request-ID`, `X-Correlation-ID`, `X-Response-Time-Ms`, `/health`, `/ready`.
 - **Academy** : modèles, routes cours/apprentissage et import PDF présents; garde d'accès enseignant, réponses quiz, uploads et traitement asynchrone PDF renforcés.
 - **Library & Marketplace** : catalogues, modération des ressources et produits, vendeurs, panier, aperçu de commande et commandes en attente.
-- **Domaines suivants** : intégration d'un prestataire de paiement/webhooks, Certification, Practice/AI Tutor, Institutions, Admin et hardening global restent à livrer progressivement.
+- **Practice & Certification** : flashcards, banque d'exercices, examens et vérification/révocation des certificats implémentés; migration `20261225_0005` à appliquer dans l'environnement déployé.
+- **Domaines suivants** : prestataire de paiement/webhooks, AI Tutor, Institutions, Admin, retraits/commissions et blog/contact restent à livrer progressivement.
 
 ## Architecture Phase 1
 
@@ -85,6 +86,14 @@ Les routes de catalogue sont sous `/api/v1` : `GET /library/resources`, `GET /li
 Les endpoints authentifiés `GET /cart`, `POST /cart/items`, `PATCH /cart/items/{id}`, `DELETE /cart/items/{id}`, `POST /orders/preview`, `POST /orders/checkout` et `GET /orders/my` gèrent le panier et les commandes. Les prix et réductions sont calculés côté serveur. Les commandes créées par checkout ont le statut `pending` : elles ne créent ni inscription Academy ni `UserEntitlement`, et ne donnent aucun accès payant. Les URLs de téléchargement Library sont signées pour 15 minutes; les ressources gratuites sont accessibles sans achat, les ressources payantes exigent un entitlement ou un rôle administrateur.
 
 Le code promotionnel initial `YEKOLA10` applique 10 %; le taux de commission initial est de 15 % et est enregistré sur chaque ligne de commande. Les commandes en attente ne consomment pas le quota d'un code promo. Aucun prestataire de paiement n'est encore intégré : la confirmation de paiement, la consommation définitive des quotas promo et l'octroi d'accès doivent être ajoutés dans un flux futur de webhooks vérifiés et idempotents.
+
+### Practice & Certification
+
+`GET /api/v1/practice/flashcards` et `GET /api/v1/practice/questions` exposent uniquement le contenu publié; les questions publiques ne contiennent ni réponse correcte ni explication. Les tentatives authentifiées (`POST /api/v1/practice/attempts`) sont notées côté serveur et enregistrées. Les administrateurs créent les flashcards/questions via `/api/v1/practice/admin/*`.
+
+Les certifications se créent en brouillon via `POST /api/v1/certifications/admin/programs`, leurs questions sont remplacées via `PUT /api/v1/certifications/admin/programs/{id}/questions`, puis publiées via `PATCH /api/v1/certifications/admin/programs/{id}/status`. Les examens publics n'exposent jamais les réponses; `POST /api/v1/certifications/{id}/attempts` applique le seuil et la limite de tentatives côté serveur. Une réussite génère un numéro séquentiel `YKA-YYYY-NNNNNN`. `GET /api/v1/certifications/verify/{certificateNumber}` retourne `valid`, `revoked` ou `not_found` sans exposer l'e-mail du titulaire. Les administrateurs peuvent révoquer/rétablir un certificat via `PATCH /api/v1/certifications/admin/certificates/{id}/status?revoked=true|false`; ces actions sont auditées.
+
+Après déploiement, appliquer les migrations avec `alembic upgrade head`. La réponse `/ready` dépend toujours de la configuration réelle de PostgreSQL, Supabase Auth et Redis; CORS doit aussi être réglé dans les variables du fournisseur de déploiement, indépendamment des valeurs locales.
 
 ## Exécuter les tests
 

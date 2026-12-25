@@ -43,7 +43,9 @@ class Course(Base, UUIDPrimaryKeyMixin, TimestampMixin):
         ForeignKey("profiles.id", ondelete="SET NULL"),
         nullable=True,
     )
-    price_usd: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False, default=Decimal("0.00"))
+    price_usd: Mapped[Decimal] = mapped_column(
+        Numeric(10, 2), nullable=False, default=Decimal("0.00")
+    )
     rating: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     reviews_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     enrolled_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
@@ -85,9 +87,13 @@ class PdfImportJob(Base, UUIDPrimaryKeyMixin):
     file_key: Mapped[str] = mapped_column(String(512), nullable=False)
     file_name: Mapped[str] = mapped_column(String(255), nullable=False)
     target_level: Mapped[str] = mapped_column(String(10), nullable=False, default="B1")
-    auto_structure: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
+    auto_structure: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="queued")
-    processing_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    processing_started_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     total_pages: Mapped[int | None] = mapped_column(Integer, nullable=True)
     parsed_result: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -96,7 +102,9 @@ class PdfImportJob(Base, UUIDPrimaryKeyMixin):
         ForeignKey("profiles.id", ondelete="SET NULL"),
         nullable=True,
     )
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     course: Mapped[Course | None] = relationship(back_populates="import_jobs")
@@ -217,6 +225,7 @@ class QuizQuestion(Base, UUIDPrimaryKeyMixin):
     )
     certification_program_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True),
+        ForeignKey("certification_programs.id", ondelete="CASCADE"),
         nullable=True,
     )
     position: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
@@ -250,7 +259,9 @@ class Enrollment(Base, UUIDPrimaryKeyMixin):
         ForeignKey("courses.id", ondelete="CASCADE"),
         nullable=False,
     )
-    enrolled_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    enrolled_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
@@ -318,7 +329,9 @@ class Favorite(Base):
     )
     target_id: Mapped[str] = mapped_column(String(100), primary_key=True)
     target_type: Mapped[str] = mapped_column(String(32), primary_key=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
 
 
 class CalendarEvent(Base, UUIDPrimaryKeyMixin):
@@ -354,7 +367,9 @@ class Notification(Base, UUIDPrimaryKeyMixin):
     message: Mapped[str] = mapped_column(Text, nullable=False)
     category: Mapped[str] = mapped_column(String(64), nullable=False, default="info")
     read: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
 
 
 class UserActivity(Base, UUIDPrimaryKeyMixin):
@@ -370,5 +385,7 @@ class UserActivity(Base, UUIDPrimaryKeyMixin):
     )
     text: Mapped[str] = mapped_column(String(500), nullable=False)
     icon: Mapped[str] = mapped_column(String(64), nullable=False, default="book")
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
 
