@@ -9,6 +9,7 @@ from app.core.logging import configure_logging
 from app.core.middleware import RequestContextMiddleware
 from app.infrastructure.cache.redis_client import check_redis_health
 from app.infrastructure.database.session import check_database_health
+from app.infrastructure.supabase.storage import check_supabase_storage_health
 from app.shared.schemas.common import DependencyStatus, HealthResponse, ReadinessResponse
 
 
@@ -64,10 +65,12 @@ def create_app() -> FastAPI:
             status="ok" if settings.is_r2_configured else "not_configured",
             detail=None if settings.is_r2_configured else "Cloudflare R2 scheduled for Phase 2",
         )
+        storage_status = check_supabase_storage_health(settings)
 
         dependencies = {
             "database": db_status,
             "supabase_auth": auth_status,
+            "supabase_storage": storage_status,
             "redis": redis_status,
             "cloudflare_r2": r2_status,
         }

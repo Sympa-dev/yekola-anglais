@@ -1,0 +1,10 @@
+# Secrets / local environment
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Python virtual environment
+.venv/
+venv/
+

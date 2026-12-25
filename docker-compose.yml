@@ -8,8 +8,27 @@ services:
     environment:
       SUPABASE_DB_URL: ${SUPABASE_DB_URL:-postgresql+psycopg://yekola:yekola_dev@postgres:5432/yekola}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      PDF_IMPORT_ASYNC_ENABLED: ${PDF_IMPORT_ASYNC_ENABLED:-true}
     ports:
       - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  pdf-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["celery", "-A", "app.workers.celery_app:celery_app", "worker", "--loglevel=INFO", "--concurrency=2"]
+    env_file:
+      - .env
+    environment:
+      SUPABASE_DB_URL: ${SUPABASE_DB_URL:-postgresql+psycopg://yekola:yekola_dev@postgres:5432/yekola}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      PDF_IMPORT_ASYNC_ENABLED: ${PDF_IMPORT_ASYNC_ENABLED:-true}
     depends_on:
       postgres:
         condition: service_healthy

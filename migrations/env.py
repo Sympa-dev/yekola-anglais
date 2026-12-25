@@ -7,7 +7,9 @@ from app.core.config import get_settings
 from app.infrastructure.database.base import Base
 
 # Import all domain models so Alembic autogenerate detects metadata
+from app.modules.academy import models as academy_models  # noqa: F401
 from app.modules.audit import models as audit_models  # noqa: F401
+from app.modules.commerce import models as commerce_models  # noqa: F401
 from app.modules.roles import models as roles_models  # noqa: F401
 from app.modules.users import models as users_models  # noqa: F401
 

@@ -25,8 +25,12 @@ def test_ready_endpoint_reports_unconfigured_honestly(monkeypatch) -> None:
     monkeypatch.delenv("SUPABASE_DB_URL", raising=False)
     monkeypatch.delenv("REDIS_URL", raising=False)
 
-    # Clear cached settings so create_app reflects empty env
+    # Clear cached settings and ignore local .env so create_app reflects empty env
     config_module.get_settings.cache_clear()
+    monkeypatch.setattr(
+        "app.main.get_settings",
+        lambda: Settings(_env_file=None),
+    )
     app = create_app()
     with TestClient(app) as unconfigured_client:
         response = unconfigured_client.get("/ready")
@@ -38,7 +42,6 @@ def test_ready_endpoint_reports_unconfigured_honestly(monkeypatch) -> None:
     assert data["dependencies"]["supabase_auth"]["status"] == "not_configured"
     assert data["dependencies"]["redis"]["status"] == "not_configured"
     assert data["dependencies"]["cloudflare_r2"]["status"] == "not_configured"
-    config_module.get_settings.cache_clear()
 
 
 def test_settings_parses_comma_separated_cors() -> None:

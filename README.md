@@ -14,7 +14,9 @@ Backend modulaire professionnel développé avec **Python 3.13**, **FastAPI**, *
   - Migration Alembic initiale (`20261225_0001_phase1_identity_rbac_audit.py`).
   - Script SQL Supabase (`scripts/supabase_rls_phase1.sql`) : FK `auth.users(id)`, trigger, RLS sur toutes les tables Phase 1.
   - Observabilité : logs JSON structurés, `X-Request-ID`, `X-Correlation-ID`, `X-Response-Time-Ms`, `/health`, `/ready`.
-- **Phases 2 à 11** : Planifiées (Cloudflare R2, Academy, Library, Marketplace, Finance/Ledger, Certification, Practice/AI Tutor, Institutions, Admin, Hardening).
+- **Academy** : modèles, routes cours/apprentissage et import PDF présents; garde d'accès enseignant, réponses quiz, uploads et traitement asynchrone PDF renforcés.
+- **Library & Marketplace** : catalogues, modération des ressources et produits, vendeurs, panier, aperçu de commande et commandes en attente.
+- **Domaines suivants** : intégration d'un prestataire de paiement/webhooks, Certification, Practice/AI Tutor, Institutions, Admin et hardening global restent à livrer progressivement.
 
 ## Architecture Phase 1
 
@@ -57,8 +59,26 @@ uvicorn app.main:app --reload --port 8000
 ## Avec Docker Compose (dev local)
 
 ```bash
-docker compose up --build
+# Appliquer les migrations avant le premier démarrage
+docker compose run --rm api alembic upgrade head
+
+# Démarre l'API, PostgreSQL, Redis et le worker PDF Celery
+PDF_IMPORT_ASYNC_ENABLED=true docker compose up --build
 ```
+
+### Import PDF Academy
+
+L'API enregistre d'abord le job et le fichier dans le stockage privé. Avec `PDF_IMPORT_ASYNC_ENABLED=true`, elle envoie uniquement l'identifiant du job à Celery et répond `202 Accepted`; le worker télécharge le PDF privé, traite le job et le fait passer de `queued` à `processing`, puis `completed` ou `failed`. Les livraisons concurrentes sont ignorées et un job `processing` sans activité est récupérable après `PDF_IMPORT_STALE_AFTER_SECONDS` (30 minutes par défaut). Consultez `GET /api/v1/admin/courses/import-jobs/{jobId}` pour le résultat.
+
+Dans un lancement local sans broker, laissez `PDF_IMPORT_ASYNC_ENABLED=false` : l'API traite le fichier de façon synchrone et renvoie le job terminé. Pour exécuter le worker hors Compose, installez l'extra `worker`, configurez `REDIS_URL` et lancez `celery -A app.workers.celery_app:celery_app worker --loglevel=INFO`. Le worker et l'API doivent partager la même base PostgreSQL, le même Redis, le bucket de stockage privé et la configuration Supabase Storage.
+
+### Library, Marketplace & commandes
+
+Les routes de catalogue sont sous `/api/v1` : `GET /library/resources`, `GET /library/resources/{id}`, `GET /marketplace/products`, `GET /marketplace/products/{id}` et `GET /marketplace/sellers/{sellerId}`. Les utilisateurs `AUTHOR`/`PUBLISHER` peuvent soumettre une ressource; `SELLER`/`AUTHOR`/`PUBLISHER` peuvent soumettre un produit. Les nouvelles soumissions restent `pending` jusqu'à leur modération par un administrateur (`PATCH /admin/library/resources/{id}/status` et `PATCH /admin/products/{id}/status`). Les éléments non publiés ne sont visibles qu'à leur propriétaire et aux administrateurs.
+
+Les endpoints authentifiés `GET /cart`, `POST /cart/items`, `PATCH /cart/items/{id}`, `DELETE /cart/items/{id}`, `POST /orders/preview`, `POST /orders/checkout` et `GET /orders/my` gèrent le panier et les commandes. Les prix et réductions sont calculés côté serveur. Les commandes créées par checkout ont le statut `pending` : elles ne créent ni inscription Academy ni `UserEntitlement`, et ne donnent aucun accès payant. Les URLs de téléchargement Library sont signées pour 15 minutes; les ressources gratuites sont accessibles sans achat, les ressources payantes exigent un entitlement ou un rôle administrateur.
+
+Le code promotionnel initial `YEKOLA10` applique 10 %; le taux de commission initial est de 15 % et est enregistré sur chaque ligne de commande. Les commandes en attente ne consomment pas le quota d'un code promo. Aucun prestataire de paiement n'est encore intégré : la confirmation de paiement, la consommation définitive des quotas promo et l'octroi d'accès doivent être ajoutés dans un flux futur de webhooks vérifiés et idempotents.
 
 ## Exécuter les tests
 
