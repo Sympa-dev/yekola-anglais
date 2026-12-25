@@ -52,6 +52,16 @@ class Settings(BaseSettings):
     PDF_IMPORT_ASYNC_ENABLED: bool = False
     PDF_IMPORT_STALE_AFTER_SECONDS: int = Field(default=1800, gt=0)
 
+    # --- SMTP Email ---
+    SMTP_HOST: str | None = None
+    SMTP_PORT: int = Field(default=587, ge=1, le=65535)
+    SMTP_USER: str | None = None
+    SMTP_PASSWORD: str | None = None
+    SMTP_USE_TLS: bool = True
+    SMTP_USE_SSL: bool = False
+    SMTP_TIMEOUT_SECONDS: int = Field(default=15, gt=0)
+    EMAIL_FROM: str = "noreply@yekola-anglais.example"
+
     # --- Cloudflare R2 (Phase 2) ---
     R2_ACCOUNT_ID: str | None = None
     R2_ACCESS_KEY_ID: str | None = None
@@ -97,7 +107,10 @@ class Settings(BaseSettings):
 
     @property
     def is_supabase_auth_configured(self) -> bool:
-        return bool(self.effective_jwks_url or (self.SUPABASE_JWT_SECRET and self.SUPABASE_JWT_SECRET.strip()))
+        return bool(
+            self.effective_jwks_url
+            or (self.SUPABASE_JWT_SECRET and self.SUPABASE_JWT_SECRET.strip())
+        )
 
     @property
     def is_supabase_storage_configured(self) -> bool:

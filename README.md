@@ -72,6 +72,10 @@ L'API enregistre d'abord le job et le fichier dans le stockage privé. Avec `PDF
 
 Dans un lancement local sans broker, laissez `PDF_IMPORT_ASYNC_ENABLED=false` : l'API traite le fichier de façon synchrone et renvoie le job terminé. Pour exécuter le worker hors Compose, installez l'extra `worker`, configurez `REDIS_URL` et lancez `celery -A app.workers.celery_app:celery_app worker --loglevel=INFO`. Le worker et l'API doivent partager la même base PostgreSQL, le même Redis, le bucket de stockage privé et la configuration Supabase Storage.
 
+### E-mails transactionnels
+
+Le worker Celery partagé accepte aussi la tâche `app.workers.email_tasks.send_email` pour l'envoi SMTP asynchrone, avec texte brut et HTML facultatif. Configurez `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_USE_TLS` ou `SMTP_USE_SSL`, `SMTP_TIMEOUT_SECONDS` et `EMAIL_FROM`. Les erreurs réseau/SMTP transitoires sont réessayées jusqu'à cinq fois avec backoff; une configuration ou adresse invalide échoue sans retry. Utilisez `dispatch_email(...)` pour l'enqueue depuis le backend. Cela ne remplace pas les e-mails de confirmation d'inscription, qui restent gérés par Supabase Auth.
+
 ### Library, Marketplace & commandes
 
 Les routes de catalogue sont sous `/api/v1` : `GET /library/resources`, `GET /library/resources/{id}`, `GET /marketplace/products`, `GET /marketplace/products/{id}` et `GET /marketplace/sellers/{sellerId}`. Les utilisateurs `AUTHOR`/`PUBLISHER` peuvent soumettre une ressource; `SELLER`/`AUTHOR`/`PUBLISHER` peuvent soumettre un produit. Les nouvelles soumissions restent `pending` jusqu'à leur modération par un administrateur (`PATCH /admin/library/resources/{id}/status` et `PATCH /admin/products/{id}/status`). Les éléments non publiés ne sont visibles qu'à leur propriétaire et aux administrateurs.
@@ -100,6 +104,7 @@ Toutes les réponses suivent l'enveloppe standard `{ "data": ..., "meta": { "req
 | `GET` | `/health` | Public |
 | `GET` | `/ready` | Public (statut réel des dépendances) |
 | `GET` | `/api/v1/auth/me` | Bearer Supabase JWT |
+| `POST` | `/api/v1/auth/complete-registration` | Bearer Supabase JWT (compléter le profil après signup Supabase) |
 | `GET` | `/api/v1/auth/session` | Bearer Supabase JWT |
 | `POST` | `/api/v1/auth/logout-event` | Bearer Supabase JWT |
 | `GET` | `/api/v1/users/me` | Bearer Supabase JWT |
@@ -113,5 +118,7 @@ Toutes les réponses suivent l'enveloppe standard `{ "data": ..., "meta": { "req
 | `POST` | `/api/v1/users/{user_id}/roles` | Permission `role:assign` (`SUPER_ADMIN` requis pour `ADMIN`/`SUPER_ADMIN`) |
 | `DELETE` | `/api/v1/users/{user_id}/roles/{role_code}` | Permission `role:assign` (`SUPER_ADMIN` requis pour `ADMIN`/`SUPER_ADMIN`) |
 | `GET` | `/api/v1/audit-logs` | Permission `audit:read` |
+
+L'inscription email/mot de passe est effectuée par le client Supabase Auth, qui gère aussi la confirmation email. Après obtention d'un JWT, le client appelle `POST /api/v1/auth/complete-registration` avec `firstName` et `lastName` obligatoires; les autres champs de profil sont facultatifs. Le backend lie le profil au `sub` signé du JWT, attribue uniquement le rôle par défaut `LEARNER`, et refuse les champs comme `email`, `password`, `role` ou `accountStatus`. Aucun mot de passe n'est reçu ou stocké par l'API.
 
 # yekola-anglais
