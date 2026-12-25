@@ -45,6 +45,32 @@ def test_ready_endpoint_reports_unconfigured_honestly(monkeypatch) -> None:
 
 
 def test_settings_parses_comma_separated_cors() -> None:
-    s = Settings(CORS_ORIGINS="https://a.example.com, https://b.example.com")
-    assert s.CORS_ORIGINS == ["https://a.example.com", "https://b.example.com"]
+    origins = Settings.parse_cors_origins("https://a.example.com, https://b.example.com")
+    assert origins == ["https://a.example.com", "https://b.example.com"]
+
+
+def test_settings_parses_wildcard_cors() -> None:
+    assert Settings.parse_cors_origins("*") == ["*"]
+
+
+def test_wildcard_cors_preflight_allows_any_origin_without_credentials(monkeypatch) -> None:
+    monkeypatch.setattr(
+        "app.main.get_settings",
+        lambda: Settings(CORS_ORIGINS=["*"]),
+    )
+    app = create_app()
+    with TestClient(app) as wildcard_client:
+        response = wildcard_client.options(
+            "/api/v1/auth/me",
+            headers={
+                "Origin": "https://preview.example",
+                "Access-Control-Request-Method": "GET",
+                "Access-Control-Request-Headers": "authorization",
+            },
+        )
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "*"
+    assert "access-control-allow-credentials" not in response.headers
+    assert "authorization" in response.headers["access-control-allow-headers"].lower()
 

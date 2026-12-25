@@ -56,6 +56,8 @@ python -m scripts.seed_rbac
 uvicorn app.main:app --reload --port 8000
 ```
 
+`CORS_ORIGINS=["*"]` autorise toutes les origines navigateur et désactive les credentials CORS (cookies). Le client doit utiliser l'en-tête Bearer; en production, une allowlist des domaines réels reste préférable. Définissez la même variable dans l'environnement du déploiement, puis redémarrez ou reconstruisez l'API.
+
 ## Avec Docker Compose (dev local)
 
 ```bash

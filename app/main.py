@@ -16,6 +16,7 @@ from app.shared.schemas.common import DependencyStatus, HealthResponse, Readines
 def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging(settings.LOG_LEVEL)
+    allow_all_origins = "*" in settings.CORS_ORIGINS
 
     app = FastAPI(
         title=settings.APP_NAME,
@@ -28,8 +29,8 @@ def create_app() -> FastAPI:
 
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=settings.CORS_ORIGINS,
-        allow_credentials=True,
+        allow_origins=["*"] if allow_all_origins else settings.CORS_ORIGINS,
+        allow_credentials=not allow_all_origins,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["*"],
         expose_headers=["X-Request-ID", "X-Correlation-ID", "X-Response-Time-Ms"],
